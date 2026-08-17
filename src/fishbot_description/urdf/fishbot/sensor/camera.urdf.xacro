@@ -1,0 +1,45 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:include filename="$(find fishbot_description)/urdf/fishbot/common_inertia.xacro"/>
+
+    <xacro:macro name="camera_xacro" params="xyz">
+        
+        <!-- 1. 摄像头物理实体（长方体） -->
+        <link name="camera_link">
+            <visual>
+                <origin xyz="0 0 0" rpy="0 0 0" />
+                <geometry>
+                    <box size="0.02 0.10 0.02" />
+                </geometry>
+                <material name="black">
+                    <color rgba="0 0 0 0.5" />
+                </material>
+            </visual>
+            <collision>
+                <origin xyz="0 0 0" rpy="0 0 0" />
+                <geometry>
+                    <box size="0.02 0.10 0.02" />
+                </geometry>
+            </collision>
+            <xacro:box_inertia m="0.1" w="0.02" h="0.10" d="0.02"/> 
+        </link>
+        
+        <!-- 固定关节：连接底座和摄像头 -->
+        <joint name="camera_joint" type="fixed">
+            <parent link="base_link" />
+            <child link="camera_link" />
+            <origin xyz="${xyz}" rpy="0.0 0.0 0.0"/>
+        </joint>
+
+        <!-- 2. 深度相机光学坐标系（解决 RViz2 中图像和点云方向颠倒/倒置的问题） -->
+        <link name="camera_optical_link" />
+
+        <joint name="camera_optical_joint" type="fixed">
+            <parent link="camera_link" />
+            <child link="camera_optical_link" />
+            <!-- 将坐标系旋转为 ROS 规范：X朝右、Y朝下、Z朝前 -->
+            <origin xyz="0 0 0" rpy="${-pi/2} 0 ${-pi/2}" />
+        </joint>
+
+    </xacro:macro>
+</robot>

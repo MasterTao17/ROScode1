@@ -1,0 +1,48 @@
+<?xml version="1.0"?>
+<robot xmlns:xacro="http://www.ros.org/wiki/xacro">
+    <xacro:macro name="fishbot_ros2_control">
+        <ros2_control name="FishBotGazeboSystem" type="system">
+            <hardware>
+                <!-- 修正插件名称，匹配当前环境注册的类型 -->
+                <plugin>gazebo_ros2_control/GazeboSystem</plugin>
+            </hardware>
+            
+            <!-- 左轮关节控制（对齐实际关节名 left_joint） -->
+            <joint name="left_joint">
+                <command_interface name="velocity">
+                    <param name="min">-1.0</param>
+                    <param name="max">1.0</param>
+                </command_interface>
+                <command_interface name="effort">
+                    <param name="min">-5.0</param>
+                    <param name="max">5.0</param>
+                </command_interface>
+                <state_interface name="position" />
+                <state_interface name="velocity" />
+                <state_interface name="effort" />
+            </joint>
+
+            <!-- 右轮关节控制（对齐实际关节名 right_joint） -->
+            <joint name="right_joint">
+                <command_interface name="velocity">
+                    <param name="min">-1.0</param>
+                    <param name="max">1.0</param>
+                </command_interface>
+                <command_interface name="effort">
+                    <param name="min">-5.0</param>
+                    <param name="max">5.0</param>
+                </command_interface>
+                <state_interface name="position" />
+                <state_interface name="velocity" />
+                <state_interface name="effort" />
+            </joint>
+        </ros2_control>
+
+        <!-- Gazebo 加载 ros2_control 插件 -->
+        <gazebo>
+            <plugin filename="libgazebo_ros2_control.so" name="gazebo_ros2_control">
+                <parameters>$(find fishbot_description)/config/fishbot_ros2_controller.yaml</parameters>
+            </plugin>
+        </gazebo>
+    </xacro:macro>
+</robot>
