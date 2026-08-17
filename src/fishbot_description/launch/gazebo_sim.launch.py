@@ -56,7 +56,8 @@ def generate_launch_description():
                 "robot_description": ParameterValue(
                     Command(["xacro ", model_path]),
                     value_type=str
-                )
+                ),
+                "use_sim_time": True,
             }
         ]
     )
@@ -92,23 +93,27 @@ def generate_launch_description():
         output="screen",
     )
 
-    # 10. 加载并激活差速控制器 (加入重映射：/odom 和 /cmd_vel)
+    # 10. 加载并激活差速控制器
     load_diff_drive_controller = launch_ros.actions.Node(
         package="controller_manager",
         executable="spawner",
-        arguments=[
-            "fishbot_diff_drive_controller",
-            "--extra-arguments",
-            "--ros-args -r /fishbot_diff_drive_controller/odom:=/odom -r /fishbot_diff_drive_controller/cmd_vel_unstamped:=/cmd_vel"
-        ],
+        arguments=["fishbot_diff_drive_controller"],
         output="screen",
     )
 
-    # 10.1 加载力控制器 (设为 --inactive，防止和差速控制器冲突)
+    # 10.1 加载力控制器 (设为 --inactive，防止冲突)
     load_effort_controller = launch_ros.actions.Node(
         package="controller_manager",
         executable="spawner",
         arguments=["fishbot_effort_controller", "--inactive"],
+        output="screen",
+    )
+
+    # 10.2 话题转发：把最通用的 /cmd_vel 自动转给底层控制器
+    relay_cmd_vel_node = launch_ros.actions.Node(
+        package="topic_tools",
+        executable="relay",
+        arguments=["/cmd_vel", "/fishbot_diff_drive_controller/cmd_vel_unstamped"],
         output="screen",
     )
 
@@ -120,7 +125,7 @@ def generate_launch_description():
         )
     )
 
-    # 顺序控制：广播器加载完成后，同时拉起差速控制器和力控制器
+    # 顺序控制：广播器加载完成后，拉起差速控制器和力控制器
     load_controllers_event = RegisterEventHandler(
         event_handler=OnProcessExit(
             target_action=load_joint_state_broadcaster,
@@ -137,7 +142,8 @@ def generate_launch_description():
         executable="rviz2",
         name="rviz2",
         output="screen",
-        arguments=["-d", default_rviz_config_path]
+        arguments=["-d", default_rviz_config_path],
+        parameters=[{"use_sim_time": True}]
     )
 
     # 12. 返回启动描述
@@ -150,6 +156,7 @@ def generate_launch_description():
             spawn_entity_node,
             load_joint_state_broadcaster_event,
             load_controllers_event,
+            relay_cmd_vel_node,
             rviz_node,
         ]
     )
